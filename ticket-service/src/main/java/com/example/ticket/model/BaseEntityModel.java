@@ -1,20 +1,30 @@
 package com.example.ticket.model;
 
 import java.io.Serializable;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
+import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.MappedSuperclass;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.EqualsAndHashCode;
+import org.springframework.data.relational.core.mapping.Column;
 
-@MappedSuperclass
+@Getter
+@Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public abstract class BaseEntityModel implements Serializable {
 
-    @CreatedDate
-    @Column(name = "created_at")
-    private Date cretedAt;
+    @Id
+    @Column
+    private UUID id;
 
-    @Column(name = "updated_at")
-    private Date updatedAt;
+    @CreatedDate
+    private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    private LocalDateTime updatedAt;
 }
