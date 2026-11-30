@@ -85,18 +85,29 @@ jobs:
         if: steps.changes.outputs.ticket-service == 'true'
         env:
           PGPASSWORD: test
-        run: psql -h localhost -p 5432 -U test -d ticketdb -f ticket-service/db-init/schema.sql
+        run: |
+          psql -h localhost -p 5432 -U test -d ticketdb \
+            -v ON_ERROR_STOP=1 \
+            -f ticket-service/db-init/schema.sql
 
       - name: Test, Build & Package Ticket Service
         if: steps.changes.outputs.ticket-service == 'true'
         working-directory: ticket-service
         env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ticketdb
-          SPRING_DATASOURCE_USERNAME: test
-          SPRING_DATASOURCE_PASSWORD: test
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/ticketdb
+          SPRING_R2DBC_USERNAME: test
+          SPRING_R2DBC_PASSWORD: test
         run: |
           mvn clean package
           docker build -t ysfaksn/ticket-service:${IMAGE_TAG} .
+
+      - name: Upload Ticket Service Test Reports
+        if: always() && steps.changes.outputs.ticket-service == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ticket-service-test-reports
+          path: ticket-service/target/surefire-reports/
+          if-no-files-found: warn
 
       - name: Push Ticket Service
         if: steps.changes.outputs.ticket-service == 'true'
