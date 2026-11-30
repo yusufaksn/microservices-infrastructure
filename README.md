@@ -195,34 +195,35 @@ Example schema:
 
 ```sql
 CREATE TABLE tickets (
-    id VARCHAR(36) PRIMARY KEY,
-    description VARCHAR(600),
-    notes VARCHAR(1000),
-    assignee VARCHAR(50),
-    ticket_date TIMESTAMP,
-    priority_type INTEGER,
-    ticket_status INTEGER,
-    created_at TIMESTAMP,
-    updated_at TIMESTAMP
+                         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                         description VARCHAR(600),
+                         notes VARCHAR(1000),
+                         assignee VARCHAR(50),
+                         ticket_date TIMESTAMPTZ,
+                         priority_type VARCHAR(20),
+                         ticket_status VARCHAR(20),
+                         created_at TIMESTAMPTZ,
+                         updated_at TIMESTAMPTZ
 );
 
 CREATE TABLE outbox_events (
-    id VARCHAR(36) PRIMARY KEY,
-    aggregate_type      VARCHAR(255) NOT NULL,
-    aggregate_id        VARCHAR(255) NOT NULL,
-    event_type          VARCHAR(255) NOT NULL,
-    payload             JSONB NOT NULL,
+                               id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                               aggregate_type VARCHAR(255) NOT NULL,
+                               aggregate_id VARCHAR(255) NOT NULL,
+                               event_type VARCHAR(255) NOT NULL,
+                               payload JSONB NOT NULL,
 
     -- B3 Trace
-    trace_id            VARCHAR(32) NOT NULL,
-    span_id             VARCHAR(16) NOT NULL,
+                               trace_id VARCHAR(32) NOT NULL,
+                               span_id VARCHAR(16) NOT NULL,
+                               sampled BOOLEAN NOT NULL DEFAULT TRUE,
 
-    sampled             VARCHAR(1) NOT NULL DEFAULT '1',
-
-    db_committed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+                               db_committed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 ALTER TABLE outbox_events REPLICA IDENTITY FULL;
+
+
 ```
 
 To allow Debezium to capture UPDATE and DELETE operations correctly, configure Replica Identity.
