@@ -44,6 +44,7 @@ jobs:
               - 'gateway/**'
             ticket-service:
               - 'ticket-service/**'
+              - '.github/workflows/docker.yml'
             notification-service:
               - 'notification-service/**'
             ticket-service-query:
