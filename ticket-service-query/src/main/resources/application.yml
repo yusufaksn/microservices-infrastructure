@@ -5,28 +5,28 @@ server:
 spring:
   application:
     name: ticket-service-query
-  lifecycle:
-    timeout-per-shutdown-phase: 30s  
 
-  datasource:
-    url: jdbc:postgresql://localhost:5435/ticketdb
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # Reactive PostgreSQL
+  r2dbc:
+    url: r2dbc:postgresql://host.docker.internal:5435/ticketdb
     username: user
     password: password
-    driver-class-name: org.postgresql.Driver
-    hikari:
-      connectionTimeout: 5000
-      validationTimeout: 3000
-      maxLifetime: 1700000
 
+  # Reactive Redis
+  data:
+    redis:
+      host: host.docker.internal
+      port: 6379
+
+  # Security
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8080/realms/master
-
-jdbc:
-  datasource-proxy:
-    enabled: true
 
 management:
   tracing:
@@ -35,7 +35,7 @@ management:
 
   zipkin:
     tracing:
-      endpoint: http://localhost:9411/api/v2/spans
+      endpoint: http://host.docker.internal:9411/api/v2/spans
 
   endpoints:
     web:
