@@ -30,6 +30,16 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -82,10 +92,16 @@ jobs:
       # Ticket Service
       # -----------------------------
       - name: Initialize test database schema
-        if: steps.changes.outputs.ticket-service == 'true'
+        if: steps.changes.outputs.ticket-service == 'true' || steps.changes.outputs.ticket-service-query == 'true'
         env:
           PGPASSWORD: test
-        run: psql -h localhost -p 5432 -U test -d ticketdb -f ticket-service/db-init/schema.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h localhost \
+            -p 5432 \
+            -U test \
+            -d ticketdb \
+            -f ticket-service/db-init/schema.sql
 
       - name: Test, Build & Package Ticket Service
         if: steps.changes.outputs.ticket-service == 'true'
@@ -121,11 +137,15 @@ jobs:
       # -----------------------------
       - name: Test, Build & Package Ticket Service Query
         if: steps.changes.outputs.ticket-service-query == 'true'
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ticketdb
-          SPRING_DATASOURCE_USERNAME: test
-          SPRING_DATASOURCE_PASSWORD: test
         working-directory: ticket-service-query
+        env:
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/ticketdb
+          SPRING_R2DBC_USERNAME: test
+          SPRING_R2DBC_PASSWORD: test
+
+          SPRING_DATA_REDIS_HOST: localhost
+          SPRING_DATA_REDIS_PORT: 6379
+          SPRING_DATA_REDIS_TIMEOUT: 2s
         run: |
           mvn clean package
           docker build -t ysfaksn/ticket-service-query:${IMAGE_TAG} .
