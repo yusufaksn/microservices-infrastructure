@@ -1,25 +1,30 @@
 package com.example.ticket_query_service.repository;
 
-import com.example.ticket_query_service.dto.TicketDto;
 import com.example.ticket_query_service.model.Ticket;
-import com.example.ticket_query_service.model.PriorityType;
-import com.example.ticket_query_service.model.TicketStatus;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.r2dbc.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Optional;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @Repository
-public interface TicketQueryRepository extends JpaRepository<Ticket, String> {
+public interface TicketQueryRepository extends ReactiveCrudRepository<Ticket, String> {
 
-    Optional<TicketDto> findDtoById(String id);
+    @Query("""
+            SELECT *
+            FROM tickets
+            ORDER BY created_at DESC
+            LIMIT :size OFFSET :offset
+            """)
+    Flux<Ticket> findPage(
+            @Param("size") int size,
+            @Param("offset") long offset
+    );
 
-    List<TicketDto> findAllProjectedBy();
-
-    List<TicketDto> findAllByAssignee(String assignee);
-
-    List<TicketDto> findAllByTicketStatus(TicketStatus ticketStatus);
-
-    List<TicketDto> findAllByPriorityType(PriorityType priorityType);
+    @Query("""
+            SELECT COUNT(*)
+            FROM tickets
+            """)
+    Mono<Long> countAll();
 }

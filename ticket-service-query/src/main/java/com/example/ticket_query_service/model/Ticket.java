@@ -1,28 +1,22 @@
 package com.example.ticket_query_service.model;
 
-import com.example.ticket_query_service.model.PriorityType;
-import com.example.ticket_query_service.model.TicketStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.Immutable;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
-@Entity
-@Table(name = "tickets")
-@Immutable
+@Table("tickets")
 @Getter
 @NoArgsConstructor
-public class Ticket{
+public class Ticket {
 
     @Id
-    private String id;
+    @Column
+    private UUID id;
 
     private String description;
 
@@ -30,20 +24,18 @@ public class Ticket{
 
     private String assignee;
 
-    @Column(name = "ticket_date")
+    @Column("ticket_date")
     private LocalDateTime ticketDate;
 
-    @Enumerated(EnumType.ORDINAL)
-    @Column(name = "priority_type")
+    @Column("priority_type")
     private PriorityType priorityType;
 
-    @Enumerated(EnumType.ORDINAL)
-    @Column(name = "ticket_status")
+    @Column("ticket_status")
     private TicketStatus ticketStatus;
 
-    @Column(name = "created_at")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column("updated_at")
     private LocalDateTime updatedAt;
 }
