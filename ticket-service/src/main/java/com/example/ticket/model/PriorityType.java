@@ -1,18 +1,15 @@
 package com.example.ticket.model;
 
-import lombok.Getter;
-
-@Getter
 public enum PriorityType {
+    URGENT,
+    HIGH,
+    LOW;
 
-    URGENT("Acil"),
-    LOW("Önemsiz"),
-    HIGH("Yüksek Öncelikli");
-
-    private String label;
-
-    PriorityType(String label){
-        this.label = label;
+    public String label() {
+        return switch (this) {
+            case URGENT -> "Urgent";
+            case HIGH -> "High Priority";
+            case LOW -> "Low Priority";
+        };
     }
-
 }

@@ -1,19 +1,17 @@
 package com.example.ticket.api;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import com.example.ticket.dto.ApiResponse;
 import com.example.ticket.dto.TicketDto;
 import com.example.ticket.service.TicketService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import reactor.core.publisher.Mono;
 
 @RequestMapping("/api/v1/tickets")
 @RestController
@@ -22,19 +20,16 @@ public class TicketApi {
 
     private final TicketService ticketService;
 
-    @GetMapping("/{id}")
-    public ResponseEntity<TicketDto> getById(@PathVariable String id) {
-        return ResponseEntity.ok(ticketService.getById(id));
-    }
-
     @PostMapping
-    public ResponseEntity<TicketDto> createTicket(@Valid @RequestBody TicketDto ticketDto) {
-        return ResponseEntity.ok(ticketService.save(ticketDto));
+    public Mono<ResponseEntity<ApiResponse<TicketDto>>> createTicket(
+            @Valid @RequestBody TicketDto ticketDto
+    ) {
+        return ticketService.save(ticketDto)
+                .map(ticket -> ResponseEntity
+                        .status(HttpStatus.CREATED)
+                        .body(ApiResponse.success(
+                                "Ticket created successfully.",
+                                ticket
+                        )));
     }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<TicketDto> updateTicket(@PathVariable String id, @Valid @RequestBody TicketDto ticketDto) {
-        return ResponseEntity.ok(ticketService.update(id, ticketDto));
-    }
-
 }

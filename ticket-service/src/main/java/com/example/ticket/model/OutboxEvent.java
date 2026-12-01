@@ -1,66 +1,48 @@
 package com.example.ticket.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
+import io.r2dbc.postgresql.codec.Json;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.UuidGenerator;
-import org.hibernate.type.SqlTypes;
-import java.time.OffsetDateTime;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
-@Table(name = "outbox_events")
+@Table("outbox_events")
 public class OutboxEvent {
 
     @Id
-    @UuidGenerator
-    @Column(name = "id", updatable = false, nullable = false)
-    private String id;
+    private UUID id;
 
-    @Column(name = "aggregate_type", nullable = false)
+    @Column("aggregate_type")
     private String aggregateType;
 
-    @Column(name = "aggregate_id", nullable = false)
+    @Column("aggregate_id")
     private String aggregateId;
 
-    @Column(name = "event_type", nullable = false)
+    @Column("event_type")
     private String eventType;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
-    private JsonNode payload;
+    @Column("payload")
+    private Json payload;
 
-    @Column(name = "trace_id", nullable = false, length = 32)
+    @Column("trace_id")
     private String traceId;
 
-    @Column(name = "span_id", nullable = false, length = 16)
+    @Column("span_id")
     private String spanId;
 
-    @Column(name = "sampled", length = 1)
-    private String sampled;
+    @Column("sampled")
+    private Boolean sampled;
 
-    @Column(name = "db_committed_at", nullable = false)
-    private OffsetDateTime dbCommittedAt; 
-
-    @PrePersist
-    public void prePersist() {
-        if (dbCommittedAt == null) {
-            dbCommittedAt = OffsetDateTime.now();
-        }
-
-        if (sampled == null) {
-            sampled = "1";
-        }
-    }
+    @Column("db_committed_at")
+    private OffsetDateTime dbCommittedAt;
 }

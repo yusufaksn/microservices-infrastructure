@@ -1,27 +1,50 @@
 package com.example.ticket.service;
 
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-
-import org.springframework.transaction.annotation.Transactional;
-
+import com.example.ticket.component.SecurityUtils;
 import com.example.ticket.dto.TicketDto;
 import com.example.ticket.model.OutboxEvent;
+import com.example.ticket.model.PriorityType;
 import com.example.ticket.model.Ticket;
+import com.example.ticket.model.TicketStatus;
 import com.example.ticket.repository.OutboxEventRepository;
 import com.example.ticket.repository.TicketRepository;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.TraceContext;
+import io.micrometer.tracing.Tracer;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+
+import reactor.core.publisher.Mono;
+
+import java.time.Duration;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 @SpringBootTest
-@Transactional 
 class TicketServiceImplIntegrationTest {
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    private static final UUID USER_ID =
+            UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+
+    private static final String TRACE_ID =
+            "0123456789abcdef0123456789abcdef";
+
+    private static final String SPAN_ID =
+            "0123456789abcdef";
 
     @Autowired
     private TicketService ticketService;
@@ -32,48 +55,116 @@ class TicketServiceImplIntegrationTest {
     @Autowired
     private OutboxEventRepository outboxEventRepository;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockBean
+    private SecurityUtils securityUtils;
+
+    @MockBean
+    private Tracer tracer;
+
+    private UUID savedTicketId;
+
+    @BeforeEach
+    void setUp() {
+        when(securityUtils.getCurrentUserId())
+                .thenReturn(Mono.just(USER_ID.toString()));
+
+        Span span = mock(Span.class);
+        TraceContext traceContext = mock(TraceContext.class);
+
+        when(tracer.currentSpan()).thenReturn(span);
+        when(span.context()).thenReturn(traceContext);
+
+        when(traceContext.traceId()).thenReturn(TRACE_ID);
+        when(traceContext.spanId()).thenReturn(SPAN_ID);
+        when(traceContext.sampled()).thenReturn(true);
+    }
+
     @AfterEach
-    void tearDown() {
-        SecurityContextHolder.clearContext();
+    void cleanUp() {
+        if (savedTicketId == null) {
+            return;
+        }
+
+        outboxEventRepository
+                .findByAggregateId(savedTicketId.toString())
+                .flatMap(outboxEventRepository::delete)
+                .then(ticketRepository.deleteById(savedTicketId))
+                .block(TIMEOUT);
     }
 
     @Test
-    void shouldSaveTicketAndOutboxEvent() {
-        // Arrange
-        UUID userId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+    void shouldSaveTicketAndOutboxEvent() throws Exception {
 
-        Jwt jwt = Jwt.withTokenValue("test-token")
-                .header("alg", "none")
-                .subject(userId.toString())
+        // Arrange
+        TicketDto request = TicketDto.builder()
+                .description("Integration test ticket")
+                .notes("Test ticket notes")
+                .priorityType("HIGH")
+                .ticketStatus("OPEN")
                 .build();
 
-        SecurityContextHolder.getContext().setAuthentication(
-                new JwtAuthenticationToken(jwt)
-        );
-
-        TicketDto dto = new TicketDto();
-        dto.setDescription("Test ticket");
-        dto.setNotes("Test notes");
-        dto.setTicketStatus("OPEN");
-        dto.setPriorityType("HIGH");
-
         // Act
-        TicketDto savedDto = ticketService.save(dto);
+        TicketDto response = ticketService.save(request)
+                .block(TIMEOUT);
 
-        // Assert - Ticket
-        Ticket ticket = ticketRepository.findById(savedDto.getId())
-                .orElseThrow(() -> new AssertionError("Ticket not found in the database"));
+        // Assert
+        assertThat(response).isNotNull();
+        assertThat(response.getId()).isNotBlank();
 
-        assertThat(ticket.getDescription()).isEqualTo("Test ticket");
-        
-        // Match assignee with user ID converted to String
-        assertThat(ticket.getAssignee()).isEqualTo(userId.toString());
+        savedTicketId = UUID.fromString(response.getId());
 
-        // Assert - Outbox Event
-        OutboxEvent event = outboxEventRepository.findByAggregateId(ticket.getId().toString())
-                .orElseThrow(() -> new AssertionError("Outbox event not found in the database"));
+        Ticket ticket = ticketRepository.findById(savedTicketId)
+                .block(TIMEOUT);
 
-        assertThat(event.getAggregateType()).isEqualTo("Ticket");
-        assertThat(event.getEventType()).isEqualTo("TicketCreated");
+        assertThat(ticket).isNotNull();
+
+        assertThat(ticket.getDescription())
+                .isEqualTo("Integration test ticket");
+
+        assertThat(ticket.getNotes())
+                .isEqualTo("Test ticket notes");
+
+        assertThat(ticket.getAssignee())
+                .isEqualTo(USER_ID.toString());
+
+        assertThat(ticket.getPriorityType())
+                .isEqualTo(PriorityType.HIGH);
+
+        assertThat(ticket.getTicketStatus())
+                .isEqualTo(TicketStatus.OPEN);
+
+        OutboxEvent event = outboxEventRepository
+                .findByAggregateId(savedTicketId.toString())
+                .block(TIMEOUT);
+
+        assertThat(event).isNotNull();
+
+        assertThat(event.getAggregateType())
+                .isEqualTo("Ticket");
+
+        assertThat(event.getAggregateId())
+                .isEqualTo(savedTicketId.toString());
+
+        assertThat(event.getEventType())
+                .isEqualTo("TicketCreated");
+
+        assertThat(
+                objectMapper
+                        .readTree(event.getPayload().asString())
+                        .path("description")
+                        .asText()
+        ).isEqualTo("Integration test ticket");
+
+        assertThat(event.getTraceId())
+                .isEqualTo(TRACE_ID);
+
+        assertThat(event.getSpanId())
+                .isEqualTo(SPAN_ID);
+
+        assertThat(event.getSampled())
+                .isTrue();
     }
 }
