@@ -12,11 +12,20 @@ import reactor.core.publisher.Mono;
 public interface TicketQueryRepository extends ReactiveCrudRepository<Ticket, String> {
 
     @Query("""
-            SELECT *
-            FROM tickets
-            ORDER BY created_at DESC
-            LIMIT :size OFFSET :offset
-            """)
+        SELECT
+            id,
+            description,
+            notes,
+            assignee,
+            ticket_date,
+            priority_type,
+            ticket_status,
+            created_at,
+            updated_at
+        FROM tickets
+        ORDER BY created_at DESC, id DESC
+        LIMIT :size OFFSET :offset
+        """)
     Flux<Ticket> findPage(
             @Param("size") int size,
             @Param("offset") long offset

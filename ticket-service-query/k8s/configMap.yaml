@@ -8,27 +8,16 @@ data:
   SPRING_APPLICATION_NAME: "ticket-query-service"
   SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: "30s"
 
-  # PostgreSQL JDBC driver configuration
-  SPRING_DATASOURCE_URL: "jdbc:postgresql://host.minikube.internal:5435/ticketdb"
-  SPRING_DATASOURCE_USERNAME: "user"
-  SPRING_DATASOURCE_PASSWORD: "password"
-  SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
+  # Reactive PostgreSQL (R2DBC)
+  SPRING_R2DBC_URL: "r2dbc:postgresql://host.minikube.internal:5435/ticketdb"
+  SPRING_R2DBC_USERNAME: "user"
+  SPRING_R2DBC_PASSWORD: "password"
 
-  # Redis Configuration
+  # Reactive Redis
   SPRING_DATA_REDIS_HOST: "host.minikube.internal"
   SPRING_DATA_REDIS_PORT: "6379"
-  # SPRING_DATA_REDIS_PASSWORD: "redis_password" # Şifre varsa Secret kullanılması önerilir
-  SPRING_DATA_REDIS_TIMEOUT: "2000" # ms cinsinden bağlantı zaman aşımı
-  SPRING_CACHE_TYPE: "redis"
-
-  # HikariCP connection pool
-  SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "5000"
-  SPRING_DATASOURCE_HIKARI_VALIDATION_TIMEOUT: "3000"
-  SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "1700000"
-
-  # JDBC Observation (Micrometer SQL Tracing)
-  JDBC_DATASOURCE_PROXY_ENABLED: "true"
-  JDBC_INCLUDES: "query,fetch"
+  # SPRING_DATA_REDIS_PASSWORD: "redis_password"
+  SPRING_DATA_REDIS_TIMEOUT: "2s"
 
   # Tracing (Zipkin & Micrometer)
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
