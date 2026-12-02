@@ -38,7 +38,7 @@ A sample microservices infrastructure built with Spring Boot and Spring Cloud, f
 - Cache-Aside pattern with TTL and LRU eviction
 - GitOps-based continuous deployment with Argo CD
 - Automated Kubernetes deployments from Git
-- Kotlin-based Reactive Notification Service
+- Kotlin-based Notification Service
 - Distributed trace context propagation across Kafka-driven services
 
 ---
@@ -51,7 +51,7 @@ The project currently consists of:
 - Ticket Command Service (Java, Reactive)
 - Ticket Query Service (Java, Reactive)
 - Ticket Search Service (Java)
-- Notification Service (Kotlin, Reactive)
+- Notification Service (Kotlin)
 - Apache Kafka
 - Debezium (CDC)
 - Keycloak

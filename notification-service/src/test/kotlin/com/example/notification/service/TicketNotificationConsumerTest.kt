@@ -1,16 +1,17 @@
 package com.example.notification.service
 
 import com.example.notification.model.ProcessedEvent
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate
 import tools.jackson.databind.ObjectMapper
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import java.util.UUID
-import com.example.notification.exception.EventAlreadyProcessedException
-import kotlin.test.assertFailsWith
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @SpringBootTest(
     properties = [
@@ -34,7 +35,7 @@ class TicketNotificationConsumerTest {
     private lateinit var objectMapper: ObjectMapper
 
     @Test
-    fun `should process ticket event only once`() {
+    fun `should process ticket event only once`() = runBlocking {
         val eventId = UUID.randomUUID().toString()
         val ticketId = UUID.randomUUID().toString()
 
@@ -66,40 +67,47 @@ class TicketNotificationConsumerTest {
             )
         )
 
-        // First delivery
-        consumer.consume(message).block()
+        try {
+            // First delivery
+            consumer.consume(message)
 
-        val firstRecord = mongoTemplate
-            .findById(eventId, ProcessedEvent::class.java)
-            .block()
+            val firstRecord = requireNotNull(
+                mongoTemplate.findById(
+                    eventId,
+                    ProcessedEvent::class.java
+                ).awaitSingleOrNull()
+            )
 
-        assertNotNull(firstRecord)
-        assertEquals(eventId, firstRecord.id)
+            assertEquals(eventId, firstRecord.id)
 
-        // Same event delivered again
-        consumer.consume(message).block()
+            // Same event delivered again
+            consumer.consume(message)
 
-        val secondRecord = mongoTemplate
-            .findById(eventId, ProcessedEvent::class.java)
-            .block()
+            val secondRecord = requireNotNull(
+                mongoTemplate.findById(
+                    eventId,
+                    ProcessedEvent::class.java
+                ).awaitSingleOrNull()
+            )
 
-        assertNotNull(secondRecord)
-        assertEquals(firstRecord.processedAt, secondRecord.processedAt)
+            assertEquals(
+                firstRecord.processedAt,
+                secondRecord.processedAt
+            )
+        } finally {
+            idempotencyService.release(eventId)
+        }
     }
 
-
     @Test
-    fun `should throw exception when event already exists`() {
+    fun `should reject duplicate event claim`() = runBlocking {
         val eventId = UUID.randomUUID().toString()
 
-        idempotencyService.claim(eventId).block()
-
         try {
-            assertFailsWith<EventAlreadyProcessedException> {
-                idempotencyService.claim(eventId).block()
-            }
+            assertTrue(idempotencyService.tryClaim(eventId))
+            assertFalse(idempotencyService.tryClaim(eventId))
         } finally {
-            idempotencyService.release(eventId).block()
+            idempotencyService.release(eventId)
         }
     }
 }
