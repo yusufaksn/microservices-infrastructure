@@ -1,0 +1,45 @@
+server:
+  port: 8503
+  shutdown: graceful
+
+spring:
+  application:
+    name: notification-service
+  reactor:
+    context-propagation: auto
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # Reactive MongoDB
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://admin:admin123@host.docker.internal:27017/notification_db?authSource=admin}
+
+  # Spring Kafka
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:192.168.1.5:9092}
+    consumer:
+      group-id: notification-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
