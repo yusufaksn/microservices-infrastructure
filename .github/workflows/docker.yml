@@ -1,3 +1,4 @@
+
 name: Build and Push Docker Images
 
 on:
@@ -36,6 +37,16 @@ jobs:
           - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -124,6 +135,9 @@ jobs:
       - name: Test, Build & Package Notification Service
         if: steps.changes.outputs.notification-service == 'true'
         working-directory: notification-service
+        env:
+          SPRING_MONGODB_URI: mongodb://localhost:27017/notification_test
+          SPRING_KAFKA_LISTENER_AUTO_STARTUP: "false"
         run: |
           mvn clean package
           docker build -t ysfaksn/notification-service:${IMAGE_TAG} .
