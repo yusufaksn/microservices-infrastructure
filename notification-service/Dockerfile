@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jre-alpine-3.24
+FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
@@ -8,6 +8,6 @@ COPY --chown=app:app target/*.jar app.jar
 
 USER app
 
-EXPOSE 8504
+EXPOSE 8503
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
