@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: notification-service-container
-          image: ysfaksn/notification-service:a6b2e7d3daa261c857d820eec35f956ddea7ce5b
+          image: ysfaksn/notification-service:1b527d956d8bf1a7e6110ca689dfb305f70c3431
           imagePullPolicy: Always
           ports:
             - containerPort: 8503
