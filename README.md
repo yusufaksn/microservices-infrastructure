@@ -1,14 +1,13 @@
 # Microservices Infrastructure
 
 
-A sample microservices infrastructure built with Spring Boot and Spring Cloud, demonstrating a production-oriented architecture for scalable backend applications.
-
+A sample microservices infrastructure built with Spring Boot and Spring Cloud, featuring Java and Kotlin services, event-driven communication, CQRS, and cloud-native deployment patterns.
 ---
 
 # Architecture
 
 <p align="center">
-  <img src="images/architecture-v3.png" alt="Microservices Architecture" width="100%">
+  <img src="images/architecture-v4.png" alt="Microservices Architecture" width="100%">
 </p>
 
 ---
@@ -39,6 +38,8 @@ A sample microservices infrastructure built with Spring Boot and Spring Cloud, d
 - Cache-Aside pattern with TTL and LRU eviction
 - GitOps-based continuous deployment with Argo CD
 - Automated Kubernetes deployments from Git
+- Kotlin-based Reactive Notification Service
+- Distributed trace context propagation across Kafka-driven services
 
 ---
 
@@ -46,20 +47,23 @@ A sample microservices infrastructure built with Spring Boot and Spring Cloud, d
 
 The project currently consists of:
 
-- API Gateway
-- Ticket Service (Command)
-- Ticket Service Query (Query)
-- Ticket Search Service (Search)
-- Notification Service
-- Kafka
-- Debezium
+- API Gateway (Java, Spring Cloud Gateway)
+- Ticket Command Service (Java, Reactive)
+- Ticket Query Service (Java, Reactive)
+- Ticket Search Service (Java)
+- Notification Service (Kotlin, Reactive)
+- Apache Kafka
+- Debezium (CDC)
 - Keycloak
 - Zipkin
-- PostgreSQL Cluster
+- Prometheus
+- PostgreSQL Primary/Read Replica Cluster
 - MongoDB
 - Redis
+- Elasticsearch
 - Kubernetes
 - Argo CD
+- GitHub Actions (CI/CD)
 
 ---
 
@@ -437,18 +441,26 @@ mvn clean package
 
 # Technology Stack
 
+- Java
+- Kotlin
 - Spring Boot
+- Spring WebFlux
 - Spring Cloud Gateway
 - Spring Security
 - Keycloak
 - PostgreSQL
 - MongoDB
+- Redis
+- Elasticsearch
 - Apache Kafka
 - Debezium
-- Kubernetes
 - Docker
+- Kubernetes
+- Argo CD
+- GitHub Actions
 - Zipkin
 - Prometheus
+- Maven
 
 ---
 

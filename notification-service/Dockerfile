@@ -1,14 +1,13 @@
-
 FROM eclipse-temurin:21-jre-alpine
-
 
 WORKDIR /app
 
+RUN addgroup -S app && adduser -S app -G app
 
-COPY target/notification-0.0.1-SNAPSHOT.jar app.jar
+COPY --chown=app:app target/*.jar app.jar
 
+USER app
 
-EXPOSE 8504
-
+EXPOSE 8503
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
