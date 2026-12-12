@@ -521,3 +521,12 @@ Kubernetes Deployment
 Workflow file:
 
 `.github/workflows/docker.yml`
+
+
+## Disclaimer
+
+This project is an open-source reference and experimentation repository. It has not been certified or independently audited for production use.
+
+Operators are responsible for deployment, access controls, secret management, TLS/network security, data privacy, infrastructure changes, and cloud/infrastructure costs.
+
+The software is provided on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, as set out in the MIT License.
