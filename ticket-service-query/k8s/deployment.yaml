@@ -19,7 +19,7 @@ spec:
             - "apigateway.test"
       containers:
         - name: ticket-query-service-container
-          image: ysfaksn/ticket-service-query:bf436be43c6778e343f603b96580ac01e2d814c1
+          image: ysfaksn/ticket-service-query:aa023754a6c8a144a3eebbfbd0786e22aedfdf76
           imagePullPolicy: Always
           ports:
             - containerPort: 8505
