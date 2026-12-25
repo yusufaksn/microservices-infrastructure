@@ -11,9 +11,9 @@ spring:
 
   # Reactive PostgreSQL
   r2dbc:
-    url: r2dbc:postgresql://host.docker.internal:5435/ticketdb
-    username: user
-    password: password
+    url: r2dbc:postgresql://host.minikube.internal:6435/ticketdb?preparedStatementCacheQueries=0
+    username: ${SPRING_R2DBC_USERNAME}
+    password: ${SPRING_R2DBC_PASSWORD}
 
   # Reactive Redis
   data:

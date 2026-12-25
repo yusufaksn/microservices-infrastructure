@@ -179,6 +179,7 @@ This starts:
 
 - PostgreSQL Primary
 - PostgreSQL Read Replica
+- PgBouncer for primary and replica (transaction pooling)
 - Redis
 - Elasticsearch
 - MongoDB
@@ -194,6 +195,25 @@ This starts:
 # PostgreSQL Configuration
 
 Ticket Service uses PostgreSQL.
+
+Each service connects to a separate PgBouncer instance from Minikube. Both use the pinned image in `docker-compose.yml` and the `ticketdb` database.
+
+| Service | Minikube endpoint | Docker upstream |
+| --- | --- | --- |
+| `ticket-service` (commands) | `host.minikube.internal:6434` | `postgres_ticket:5432` |
+| `ticket-service-query` (queries) | `host.minikube.internal:6435` | `postgres_ticket_replica:5432` |
+
+Each ConfigMap provides `SPRING_R2DBC_URL`. Each Secret supplies `SPRING_R2DBC_USERNAME` and `SPRING_R2DBC_PASSWORD`. For local runs outside Minikube, set these variables and use `localhost` in the URL.
+
+The R2DBC URLs disable statement caching with `preparedStatementCacheQueries=0`. Both pools track protocol-level prepared statements with `max_prepared_statements=100`. JDBC clients can also disable server-side preparation, for example with `jdbc:postgresql://host.minikube.internal:6434/ticketdb?prepareThreshold=0`.
+
+Debezium and streaming replication connect directly to `postgres_ticket:5432`. Run schema migrations directly on the primary using port `5434` from the host or Minikube. Port `5435` provides direct read-only access to the replica.
+
+To initialize an empty database from the repository root, run the following command once.
+
+```bash
+psql -h localhost -p 5434 -U user -d ticketdb -v ON_ERROR_STOP=1 -f ticket-service/db-init/schema.sql
+```
 
 Example schema:
 
@@ -277,6 +297,12 @@ kubectl apply -f k8s/
 ```
 
 Repeat for every service.
+
+For existing Minikube deployments, start both pools first. After applying the updated ConfigMaps and Secrets, restart the pods to reload their environment variables.
+
+```bash
+kubectl rollout restart deployment/ticket-service deployment/ticket-query-service
+```
 
 ---
 

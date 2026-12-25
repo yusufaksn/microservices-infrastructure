@@ -9,9 +9,7 @@ data:
   SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: "30s"
 
   # PostgreSQL R2DBC Configuration
-  SPRING_R2DBC_URL: "r2dbc:postgresql://host.minikube.internal:5434/ticketdb"
-  SPRING_R2DBC_USERNAME: "user"
-  SPRING_R2DBC_PASSWORD: "password"
+  SPRING_R2DBC_URL: "r2dbc:postgresql://host.minikube.internal:6434/ticketdb?preparedStatementCacheQueries=0"
 
   # Reactive Context Propagation
   SPRING_REACTOR_CONTEXT_PROPAGATION: "auto"
