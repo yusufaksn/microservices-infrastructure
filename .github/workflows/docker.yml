@@ -118,9 +118,9 @@ jobs:
         if: steps.changes.outputs.ticket-service == 'true'
         working-directory: ticket-service
         env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ticketdb
-          SPRING_DATASOURCE_USERNAME: test
-          SPRING_DATASOURCE_PASSWORD: test
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/ticketdb
+          SPRING_R2DBC_USERNAME: test
+          SPRING_R2DBC_PASSWORD: test
         run: |
           mvn clean package
           docker build -t ysfaksn/ticket-service:${IMAGE_TAG} .

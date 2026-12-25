@@ -13,9 +13,9 @@ spring:
     context-propagation: auto
 
   r2dbc:
-    url: r2dbc:postgresql://host.docker.internal:5434/ticketdb
-    username: user
-    password: password
+    url: r2dbc:postgresql://host.minikube.internal:6434/ticketdb?preparedStatementCacheQueries=0
+    username: ${SPRING_R2DBC_USERNAME}
+    password: ${SPRING_R2DBC_PASSWORD}
 
   security:
     oauth2:

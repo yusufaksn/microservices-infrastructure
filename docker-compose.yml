@@ -1,5 +1,24 @@
 version: '3.8'
 
+x-ticket-pgbouncer: &ticket-pgbouncer
+  image: edoburu/pgbouncer:v1.25.1-p0@sha256:4a8371e79d6627e74f553d0aaa8e4c5ace20e30034fb296e569b71c89c99e108
+  restart: unless-stopped
+  environment: &ticket-pgbouncer-env
+    DB_PORT: "5432"
+    DB_NAME: ticketdb
+    DB_USER: user
+    DB_PASSWORD: password
+    AUTH_TYPE: scram-sha-256
+    LISTEN_PORT: "6432"
+    POOL_MODE: transaction
+    MAX_PREPARED_STATEMENTS: "100"
+    IGNORE_STARTUP_PARAMETERS: extra_float_digits
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "6432", "-U", "user", "-d", "ticketdb"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 services:
 
   postgres:
@@ -52,6 +71,26 @@ services:
       - ./postgres-cluster/init-replica.sh:/init-replica.sh
     entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /init-replica.sh > /tmp/init.sh && chmod +x /tmp/init.sh && exec /tmp/init.sh"]
     
+  pgbouncer_primary:
+    <<: *ticket-pgbouncer
+    depends_on:
+      - postgres_ticket
+    environment:
+      <<: *ticket-pgbouncer-env
+      DB_HOST: postgres_ticket
+    ports:
+      - "6434:6432"
+
+  pgbouncer_replica:
+    <<: *ticket-pgbouncer
+    depends_on:
+      - postgres_ticket_replica
+    environment:
+      <<: *ticket-pgbouncer-env
+      DB_HOST: postgres_ticket_replica
+    ports:
+      - "6435:6432"
+
   kafka:
       image: apache/kafka:3.9.0
       container_name: kafka
